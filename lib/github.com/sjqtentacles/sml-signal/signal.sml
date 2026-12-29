@@ -18,6 +18,8 @@ struct
   type 'a signal = { at : real -> 'a, breaks : real list }
   type 'a event  = (real * 'a) list
 
+  exception InvalidTime
+
   (* ---- sorted-unique union of two break lists ---- *)
   fun mergeBreaks (xs, ys) =
     let
@@ -59,9 +61,13 @@ struct
             else y :: go (x :: xs', ys')
     in go (xs, ys) end
 
-  (* Stable top-down mergesort by time (contiguous halves preserve order). *)
+  (* Stable top-down mergesort by time (contiguous halves preserve order).
+     This is the only way times enter an event, so rejecting NaN here keeps
+     every event totally ordered. *)
   fun fromList xs =
     let
+      val () = if List.exists (fn (t, _) => Real.isNan t) xs
+               then raise InvalidTime else ()
       fun sort lst =
         let val n = List.length lst
         in
@@ -175,9 +181,18 @@ struct
       , breaks = mergeBreaks (dedup switchTimes, innerBreaks) }
     end
 
-  (* switch: flatten a signal-of-signals. *)
+  (* switch: flatten a signal-of-signals. The candidate inner signals are the
+     one held before the first outer break and the one held from each outer
+     break on; breaks are unioned over all of them, as in `switcher`. *)
   fun switch (ss : 'a signal signal) : 'a signal =
-    { at = fn t => #at (#at ss t) t, breaks = #breaks ss }
+    let
+      val innerBreaks =
+        List.foldl (fn (t, acc) => mergeBreaks (#breaks (#at ss t), acc))
+          (#breaks (#at ss Real.negInf)) (#breaks ss)
+    in
+      { at = fn t => #at (#at ss t) t
+      , breaks = mergeBreaks (#breaks ss, innerBreaks) }
+    end
 
   (* ---- applicative lifting ---- *)
 
@@ -192,10 +207,12 @@ struct
     , breaks = mergeBreaks (#breaks sf, #breaks sx) }
 
   fun runUntil tMax (s : 's signal) =
-    let
-      val within = List.filter (fn t => Real.<= (t, tMax)) (#breaks s)
-      val times = mergeBreaks ([0.0], within)
-    in
-      List.map (#at s) times
-    end
+    if tMax < 0.0 then []
+    else
+      let
+        val within =
+          List.filter (fn t => t > 0.0 andalso Real.<= (t, tMax)) (#breaks s)
+      in
+        List.map (#at s) (0.0 :: within)
+      end
 end

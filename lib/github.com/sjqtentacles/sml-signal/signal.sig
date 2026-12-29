@@ -101,7 +101,8 @@ sig
      breaks. *)
   val switcher : 'a signal -> 'a signal event -> 'a signal
   (* Flatten a signal-of-signals: at instant `t` sample the inner signal that
-     the outer signal currently holds. *)
+     the outer signal currently holds. Break points include the outer signal's
+     breaks and those of every inner signal it holds. *)
   val switch   : 'a signal signal -> 'a signal
 
   (* ---- applicative lifting ---- *)
@@ -113,11 +114,13 @@ sig
   val apply : ('a -> 'b) signal -> 'a signal -> 'b signal
 
   (* Build a stream from an explicitly time-stamped list (sorted stably by
-     time; equal-time entries keep their list order). *)
+     time; equal-time entries keep their list order). Raises `InvalidTime` if
+     a timestamp is NaN, which has no place in the order. *)
+  exception InvalidTime
   val fromList : (real * 'a) list -> 'a event
 
   (* A deterministic trace of a signal up to (and including) `tMax`: the value
-     at instant 0.0 followed by the value at each break point <= tMax, in time
-     order. The same list comes out on MLton and Poly/ML. *)
+     at instant 0.0 followed by the value at each break point t with
+     0.0 < t <= tMax, in time order; [] when tMax < 0.0. The same list comes out on MLton and Poly/ML. *)
   val runUntil : real -> 's signal -> 's list
 end

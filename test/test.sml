@@ -145,6 +145,47 @@ struct
       val flat = switch ofSignals
       val () = checkInt "switch before inner change" (1, sampleAt flat 0.0)
       val () = checkInt "switch after inner change" (9, sampleAt flat 5.0)
+      (* breaks of the inner signals count too *)
+      val () = checkIntList "runUntil sees inner breaks of switch (const counter)"
+                 ([0, 1, 2, 3], runUntil 5.0 (switch (const counter)))
+      val () = checkIntList "runUntil sees breaks of an inner signal held later"
+                 ([0, 1, 2, 3],
+                  runUntil 5.0 (switch (hold (const 0) (fromList [(1.0, counter)]))))
+      val () = checkIntList "runUntil sees breaks of the initial inner signal"
+                 ([0, 1, 2, 9, 9],
+                  runUntil 5.0 (switch (hold counter (fromList [(2.5, const 9)]))))
+      val () = checkIntList "switch breaks = switcher breaks"
+                 (List.map Real.round (breaks (switcher counter (fromList [(2.5, const 9)]))),
+                  List.map Real.round
+                    (breaks (switch (hold counter (fromList [(2.5, const 9)])))))
+
+      (* ---- runUntil bounds ---- *)
+      val () = section "runUntil bounds"
+      val early = foldp (fn ((), n) => n + 1) 0
+                    (fromList [(~2.0, ()), (~1.0, ()), (0.0, ()), (1.0, ())])
+      val () = checkIntList "breaks at or before 0.0 fold into the first sample"
+                 ([3, 4], runUntil 5.0 early)
+      val () = checkIntList "negative tMax gives an empty trace"
+                 ([], runUntil ~1.0 counter)
+      val () = checkIntList "negative tMax with earlier breaks is empty too"
+                 ([], runUntil ~0.5 early)
+      val () = checkIntList "tMax 0.0 gives the initial sample"
+                 ([0], runUntil 0.0 counter)
+      val () = checkIntList "a break exactly at tMax is included"
+                 ([0, 1, 2], runUntil 2.0 counter)
+
+      (* ---- NaN timestamps ---- *)
+      val () = section "NaN timestamps"
+      val nan = Math.sqrt ~1.0
+      fun outcome ts =
+        (ignore (fromList (List.map (fn t => (t, ())) ts)); "accepted")
+        handle e => exnName e
+      val () = checkString "fromList rejects a NaN among others"
+                 ("InvalidTime", outcome [1.0, nan, 0.0])
+      val () = checkString "fromList rejects a lone NaN"
+                 ("InvalidTime", outcome [nan])
+      val () = checkString "fromList accepts infinities"
+                 ("accepted", outcome [Real.posInf, 0.0, Real.negInf])
 
       (* ---- lift2 / lift3 / apply ---- *)
       val () = section "lift2 / lift3 / apply"
