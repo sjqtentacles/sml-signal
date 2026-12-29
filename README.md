@@ -192,14 +192,14 @@ examples/
   demo.sml       click-counter trace -> assets/trace.txt
 test/
   harness.sml    shared assertion harness
-  test.sml       signal/event/foldp/runUntil vectors (60 checks)
+  test.sml       signal/event/foldp/runUntil vectors (62 checks)
   entry.sml / main.sml
 tools/polybuild  Poly/ML build wrapper
 ```
 
 ## Tests
 
-60 deterministic checks: `const`/`map`/`combine`/`sampleAt`; `fromList` stable
+62 deterministic checks: `const`/`map`/`combine`/`sampleAt`; `fromList` stable
 time-sorting (including equal-time ties); `mapE`/`filterE`; `merge` ordering
 with the left-wins-ties rule; the `foldp` click counter (`[0,1,2,3]`), running
 totals, mapped and combined `foldp` signals, and `runUntil` traces bounded by

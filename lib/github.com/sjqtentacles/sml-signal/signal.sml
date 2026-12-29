@@ -183,12 +183,15 @@ struct
 
   (* switch: flatten a signal-of-signals. The candidate inner signals are the
      one held before the first outer break and the one held from each outer
-     break on; breaks are unioned over all of them, as in `switcher`. *)
+     break on; breaks are unioned over all of them, as in `switcher`. An outer
+     signal that raises at one of those instants adds no inner breaks there; the
+     exception still reaches whoever samples that instant. *)
   fun switch (ss : 'a signal signal) : 'a signal =
     let
+      fun breaksAt t = #breaks (#at ss t) handle _ => []
       val innerBreaks =
-        List.foldl (fn (t, acc) => mergeBreaks (#breaks (#at ss t), acc))
-          (#breaks (#at ss Real.negInf)) (#breaks ss)
+        List.foldl (fn (t, acc) => mergeBreaks (breaksAt t, acc))
+          (breaksAt Real.negInf) (#breaks ss)
     in
       { at = fn t => #at (#at ss t) t
       , breaks = mergeBreaks (#breaks ss, innerBreaks) }

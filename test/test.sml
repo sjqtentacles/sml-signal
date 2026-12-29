@@ -158,6 +158,15 @@ struct
                  (List.map Real.round (breaks (switcher counter (fromList [(2.5, const 9)]))),
                   List.map Real.round
                     (breaks (switch (hold counter (fromList [(2.5, const 9)])))))
+      (* the outer signal is undefined before its first break, at 0.0 *)
+      val choices = [const 7, hold 8 (fromList [(3.0, 9)])]
+      val chosen = map (fn i => List.nth (choices, i))
+                     (hold ~1 (fromList [(0.0, 0), (2.0, 1)]))
+      val () = checkIntList "switch over an outer signal undefined before 0.0"
+                 ([7, 8, 9], runUntil 5.0 (switch chosen) handle Subscript => [])
+      val () = checkBool "sampling the undefined instant still raises"
+                 (true, (ignore (sampleAt (switch chosen) ~1.0); false)
+                        handle Subscript => true)
 
       (* ---- runUntil bounds ---- *)
       val () = section "runUntil bounds"
