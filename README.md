@@ -46,6 +46,7 @@ structure Signal : sig
   val countE      : 'a event -> int
   val occurrences : 'a event -> (real * 'a) list
   val foldp       : ('a * 's -> 's) -> 's -> 'a event -> 's signal
+  exception InvalidTime                               (* a NaN timestamp *)
   val fromList    : (real * 'a) list -> 'a event      (* stable sort by time *)
   val runUntil    : real -> 's signal -> 's list      (* deterministic trace *)
 
@@ -80,7 +81,8 @@ end
   occurrences share a timestamp the earlier one (within a stream, and the left
   stream in `merge`) comes first.
 - **`runUntil` traces a step function**: the value at instant `0.0` followed by
-  the value at each break point `<= tMax`, in time order — identical bytes on
+  the value at each break point `t` with `0.0 < t <= tMax`, in time order
+  (`[]` when `tMax < 0.0`) — identical bytes on
   both compilers.
 
 ### Example
@@ -190,14 +192,14 @@ examples/
   demo.sml       click-counter trace -> assets/trace.txt
 test/
   harness.sml    shared assertion harness
-  test.sml       signal/event/foldp/runUntil vectors (48 checks)
+  test.sml       signal/event/foldp/runUntil vectors (62 checks)
   entry.sml / main.sml
 tools/polybuild  Poly/ML build wrapper
 ```
 
 ## Tests
 
-48 deterministic checks: `const`/`map`/`combine`/`sampleAt`; `fromList` stable
+62 deterministic checks: `const`/`map`/`combine`/`sampleAt`; `fromList` stable
 time-sorting (including equal-time ties); `mapE`/`filterE`; `merge` ordering
 with the left-wins-ties rule; the `foldp` click counter (`[0,1,2,3]`), running
 totals, mapped and combined `foldp` signals, and `runUntil` traces bounded by
