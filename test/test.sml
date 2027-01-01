@@ -217,5 +217,5 @@ struct
       ()
     end
 
-  fun run () = (reset (); runAll (); Harness.run ())
+  fun run () = (reset (); runAll (); MoreTests.runAll (); PropTests.runAll (); Harness.run ())
 end
